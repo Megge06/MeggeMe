@@ -159,7 +159,7 @@ body {
 }
 
 .button-container:hover img,
-.button-container:focus-within img {
+.button-container:has(.link:focus-visible) img {
   filter: sepia(1) hue-rotate(180deg) saturate(2);
 }
 
