@@ -7,10 +7,10 @@ RUN go mod download
 
 COPY backend/ ./
 
-RUN go build -o guestbook .
+RUN go build -o indieweb-backend .
 
-FROM alpine
+FROM alpine:3.23
 
-COPY --from=builder /app/guestbook /guestbook
+COPY --from=builder /app/indieweb-backend /indieweb-backend
 
-CMD ["/guestbook"]
+CMD ["/indieweb-backend"]

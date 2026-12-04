@@ -2,5 +2,10 @@ node_modules
 .git
 .github
 Dockerfile
-docker-compose.yml
+docker-compose.yaml
+**/node_modules
+**/_site
+**/.DS_Store
+backend/indieweb-backend
+backend/backend
 README.md

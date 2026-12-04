@@ -21,11 +21,13 @@ Install dependencies:
 npm install
 ```
 
-Start all development servers:
+Start all development servers (blog on port 8081, photos on port 8082):
 
 ```bash
 npm start
 ```
+
+Blog posts and photos live in a separate content repository and are copied in at deploy time, so locally both pages start out empty.
 
 Start individual sections:
 

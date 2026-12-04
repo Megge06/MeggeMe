@@ -80,8 +80,10 @@ win.addEventListener("touchstart", () => bringToFront(win));
 ame.addEventListener("mousedown", () => bringToFront(ame));
 ame.addEventListener("touchstart", () => bringToFront(ame));
 
-async function loadPost(url, event, pushState = true) {
+async function loadPost(postUrl, event, pushState = true) {
   if (event) event.preventDefault();
+  const url = toBlogPostPath(postUrl);
+  if (!url) return;
   activePostRequest?.abort();
   const request = new AbortController();
   activePostRequest = request;
@@ -105,7 +107,8 @@ async function loadPost(url, event, pushState = true) {
     win.appendChild(adoptedHeader);
     win.appendChild(adoptedContent);
 
-    const slug = url.replace(/\/$/, "").split("/").pop() || "default";
+    // Decode so deep links and clicks from the list store comments under the same slug
+    const slug = decodeURIComponent(url.split("/")[2]);
     const commentsDiv = document.createElement("div");
     commentsDiv.className = "comments-section";
     adoptedContent.appendChild(commentsDiv);
@@ -219,7 +222,7 @@ async function loadComments(container, slug, url) {
 
 async function fetchLocalComments(slug) {
   try {
-    const res = await fetch(`/api/comments?post=${slug}`);
+    const res = await fetch(`/api/comments?post=${encodeURIComponent(slug)}`);
     return res.ok ? await res.json() : [];
   } catch (err) {
     console.error("Local comments fetch failed:", err);
@@ -470,6 +473,24 @@ if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   setInterval(blink, 3000 + Math.random() * 2000);
 }
 
+// Only accept same-origin blog post paths, so ?post= can't pull in markup from another site
+function toBlogPostPath(value) {
+  if (!value) return null;
+  try {
+    const target = new URL(value, window.location.origin);
+    if (target.origin !== window.location.origin) return null;
+    // Exactly /blog/<slug>/, and the decoded slug can't hide separators or dot segments
+    // (nginx decodes %2f before routing, so /blog/..%2fapi/x would otherwise reach /api/)
+    const match = target.pathname.match(/^\/blog\/([^/]+)\/$/);
+    if (!match) return null;
+    const slug = decodeURIComponent(match[1]);
+    if (slug === "." || slug === ".." || /[/\\]/.test(slug)) return null;
+    return target.pathname;
+  } catch {
+    return null;
+  }
+}
+
 // Handle back/forward browser buttons
 window.addEventListener("popstate", (e) => {
   if (e.state && e.state.type === "post") {
@@ -481,7 +502,7 @@ window.addEventListener("popstate", (e) => {
 
 document.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(window.location.search);
-  const postPath = params.get("post");
+  const postPath = toBlogPostPath(params.get("post"));
   if (postPath) {
     loadPost(postPath, null, false);
     history.replaceState({ type: "post", url: postPath }, "", postPath);

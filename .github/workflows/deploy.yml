@@ -9,8 +9,20 @@ on:
     types: [content_update]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Never run two deploys on the Pi at once; queue the newer one instead
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
+  lint:
+    uses: ./.github/workflows/lint.yml
+
   deploy:
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       # Connect to tailscale
@@ -51,6 +63,11 @@ jobs:
             else
               git clone "https://github.com/Megge06/MeggeMe-Content.git" "$CONTENT_DIR"
             fi
+
+            echo "Removing old content so deleted posts and photos don't linger..."
+            rm -rf frontend/blog/src/assets/blog_images frontend/photos/src/photos
+            # blog.json is tracked in this repo, so keep it
+            find frontend/blog/src/blog -mindepth 1 -maxdepth 1 ! -name blog.json -exec rm -rf {} +
 
             echo "Ensuring target directories exist..."
             mkdir -p frontend/blog/src/assets/blog_images

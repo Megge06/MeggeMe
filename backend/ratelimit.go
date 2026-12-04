@@ -22,8 +22,9 @@ var (
 	rateMu   sync.Mutex
 )
 
-func allowRateLimit(key string) bool {
-	return allowCustomRateLimit("default:"+key, rateLimitEvery, rateLimitBurst)
+// allowRateLimit applies the default limit, with a separate bucket per feature
+func allowRateLimit(feature, key string) bool {
+	return allowCustomRateLimit(feature+":"+key, rateLimitEvery, rateLimitBurst)
 }
 
 // allowCustomRateLimit allows decoupled rate limits per feature

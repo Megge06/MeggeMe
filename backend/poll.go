@@ -40,6 +40,9 @@ func (d *Database) getPollStats() (PollStats, error) {
 			noCount = count
 		}
 	}
+	if err := rows.Err(); err != nil {
+		return PollStats{}, err
+	}
 
 	total := yesCount + noCount
 	var yesPct, noPct float64
@@ -72,17 +75,17 @@ func (d *Database) pollHandler(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(stats)
 
 	case http.MethodPost:
-		ip := rateLimitKey(r)
-
-		if !allowCustomRateLimit("poll:"+ip, 15*time.Minute, 1) {
-			http.Error(w, "Rate limited: Please wait before voting again.", http.StatusTooManyRequests)
+		var uv UserVote
+		err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&uv)
+		if err != nil || (uv.Vote != "yes" && uv.Vote != "no") {
+			http.Error(w, "invalid vote option", http.StatusBadRequest)
 			return
 		}
 
-		var uv UserVote
-		err := json.NewDecoder(r.Body).Decode(&uv)
-		if err != nil || (uv.Vote != "yes" && uv.Vote != "no") {
-			http.Error(w, "invalid vote option", http.StatusBadRequest)
+		// Validate before rate limiting so a malformed request doesn't use up the vote
+		ip := rateLimitKey(r)
+		if !allowCustomRateLimit("poll:"+ip, 15*time.Minute, 1) {
+			http.Error(w, "Rate limited: Please wait before voting again.", http.StatusTooManyRequests)
 			return
 		}
 

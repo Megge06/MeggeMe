@@ -20,6 +20,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer func() { _ = db.Close() }()
 
 	//Initialize Guestbook Table if non existent
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS entries (
@@ -74,16 +75,22 @@ func main() {
 		Addr:    ":8080",
 		Handler: corsMiddleware(http.DefaultServeMux),
 	}
+	serverErr := make(chan error, 1)
 	go func() {
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Printf("HTTP server error: %v", err)
+			serverErr <- err
 		}
 	}()
 
-	// Listen for shutdown and wait
+	// Wait for a shutdown signal, or exit if the server fails to start (e.g. port in use)
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
+	select {
+	case <-quit:
+	case err := <-serverErr:
+		_ = db.Close()
+		log.Fatalf("HTTP server error: %v", err)
+	}
 
 	//After shutdown signal is received, wait 10 seconds and shut down
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

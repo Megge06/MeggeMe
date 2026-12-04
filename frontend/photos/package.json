@@ -2,22 +2,15 @@
   "name": "photos",
   "version": "1.0.0",
   "description": "My Photos",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "npx eleventy --serve",
-    "dev": "npx eleventy --serve",
-    "build": "npx @11ty/eleventy"
+    "start": "eleventy --serve --port=8082",
+    "build": "eleventy"
   },
   "keywords": [],
   "author": "Megge",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@11ty/eleventy": "^3.1.8",
-    "concurrently": "^10.0.7"
-  },
-  "devDependencies": {
-    "common-tags": "^1.8.2"
+    "@11ty/eleventy": "^3.1.8"
   }
 }

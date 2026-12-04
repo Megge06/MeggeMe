@@ -9,6 +9,8 @@ function makeTitle(filename) {
 
 module.exports = function () {
   const photosDir = path.join(__dirname, "../photos");
+  // The photos come from the content repo at deploy time, so this folder may not exist locally
+  if (!fs.existsSync(photosDir)) return [];
   const files = fs.readdirSync(photosDir);
 
   return files

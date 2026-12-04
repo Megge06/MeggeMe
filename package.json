@@ -10,14 +10,14 @@
     "node": ">=18"
   },
   "scripts": {
-    "start": "npm run start --workspaces",
+    "start": "concurrently -n blog,photos -c magenta,cyan \"npm:start:blog\" \"npm:start:photos\"",
     "build": "npm run build --workspaces",
     "build:blog": "npm run build -w frontend/blog",
     "build:photos": "npm run build -w frontend/photos",
     "start:blog": "npm run start -w frontend/blog",
     "start:photos": "npm run start -w frontend/photos",
     "dev": "npm run start",
-    "clean": "rm -rf frontend/blog/_site frontend/photos/_site node_modules",
+    "clean": "rm -rf frontend/blog/_site frontend/photos/_site node_modules frontend/blog/node_modules frontend/photos/node_modules",
     "lint": "npm run lint:js && npm run lint:go",
     "lint:js": "eslint .",
     "lint:fix": "eslint . --fix",

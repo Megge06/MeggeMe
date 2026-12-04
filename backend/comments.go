@@ -48,6 +48,10 @@ func (d *Database) commentsHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			comments = append(comments, c)
 		}
+		if err := rows.Err(); err != nil {
+			http.Error(w, "database error", http.StatusInternalServerError)
+			return
+		}
 		_ = json.NewEncoder(w).Encode(comments)
 	case http.MethodPost:
 		var uc UserBlogComment
@@ -67,7 +71,7 @@ func (d *Database) commentsHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if !allowRateLimit(rateLimitKey(r)) {
+		if !allowRateLimit("comments", rateLimitKey(r)) {
 			http.Error(w, "rate limited", http.StatusTooManyRequests)
 			return
 		}

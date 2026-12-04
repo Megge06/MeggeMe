@@ -20,7 +20,7 @@
 
   <div class="post-content e-content">{{ content | safe }}</div>
 
-  <a class="u-url" href="{{ page.url }}" style="display: none">Permalink</a>
+  <a class="u-url" href="{{ page.url | url }}" style="display: none">Permalink</a>
   {% if date %}
   <time class="dt-published" datetime="{{ date }}" style="display: none"
     >{{ date }}</time

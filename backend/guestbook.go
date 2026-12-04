@@ -145,7 +145,7 @@ func (d *Database) guestbookHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if !allowRateLimit(rateLimitKey(r)) {
+		if !allowRateLimit("guestbook", rateLimitKey(r)) {
 			http.Error(w, "rate limited", http.StatusTooManyRequests)
 			return
 		}
