@@ -9,7 +9,7 @@ COPY backend/ ./
 
 RUN go build -o indieweb-backend .
 
-FROM alpine:3.23
+FROM alpine:3.24
 
 COPY --from=builder /app/indieweb-backend /indieweb-backend
 
