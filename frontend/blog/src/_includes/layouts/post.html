@@ -1,41 +1,48 @@
-<script>
-  if (window.self === window.top) {
-    window.location.href =
-      "/blog/?post=" + encodeURIComponent(window.location.pathname);
-  }
-</script>
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>
+      if (window.self === window.top) {
+        window.location.href =
+          "/blog/?post=" + encodeURIComponent(window.location.pathname);
+      }
+    </script>
+    {% include "basehead.html" %}
+  </head>
+  <body>
+    <article class="h-entry">
+      <div class="post-header">
+        <img src="{{ '/assets/images/icon_cho.png' | url }}" alt="" />
 
-<article class="h-entry">
-  <div class="post-header">
-    <img src="{{ '/assets/images/icon_cho.png' | url }}" alt="" />
+        <span class="p-author h-card" style="display: none">
+          <a class="u-url p-name" href="https://megge.me/">{{ author }}</a>
+        </span>
 
-    <span class="p-author h-card" style="display: none">
-      <a class="u-url p-name" href="https://megge.me/">{{ author }}</a>
-    </span>
+        <span class="post-author">{{ author }}</span>
 
-    <span class="post-author">{{ author }}</span>
+        <h1 class="p-name post-title">{{ title }}</h1>
+      </div>
 
-    <h1 class="p-name post-title">{{ title }}</h1>
-  </div>
+      <div class="post-content e-content">{{ content | safe }}</div>
 
-  <div class="post-content e-content">{{ content | safe }}</div>
+      <a class="u-url" href="{{ page.url | url }}" style="display: none">Permalink</a>
+      {% if date %}
+      <time class="dt-published" datetime="{{ date }}" style="display: none"
+        >{{ date }}</time
+      >
+      {% endif %}
 
-  <a class="u-url" href="{{ page.url | url }}" style="display: none">Permalink</a>
-  {% if date %}
-  <time class="dt-published" datetime="{{ date }}" style="display: none"
-    >{{ date }}</time
-  >
-  {% endif %}
-
-  <a
-    class="post-list-button"
-    href="{{ '/' | url }}"
-    onclick="
-      loadList(event);
-      return false;
-    "
-  >
-    <img src="{{ '/assets/images/Previous.png' | url }}" alt="" />
-    Post List
-  </a>
-</article>
+      <a
+        class="post-list-button"
+        href="{{ '/' | url }}"
+        onclick="
+          loadList(event);
+          return false;
+        "
+      >
+        <img src="{{ '/assets/images/Previous.png' | url }}" alt="" />
+        Post List
+      </a>
+    </article>
+  </body>
+</html>

@@ -1,19 +1,35 @@
+{%- set isPost = page.url != "/" -%}
+{%- if isPost -%}
+  {%- set pageTitle = (title or "Post") + " - Megge's Blog" -%}
+  {%- set pageDescription = description or "A post from my blog." -%}
+{%- else -%}
+  {%- set pageTitle = "Blog - Megge" -%}
+  {%- set pageDescription = description or "My blog, where I post random thoughts and such." -%}
+{%- endif -%}
+{%- set pageUrl = "https://megge.me" + (page.url | url) -%}
 <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-<title>{{ title }}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="description" content="{{ description or 'Blog - Megge' }}" />
+<title>{{ pageTitle }}</title>
+<meta name="description" content="{{ pageDescription }}" />
+<meta name="author" content="{{ author or 'Megge' }}" />
+<link rel="canonical" href="{{ pageUrl }}" />
 <link rel="stylesheet" href="{{ '/css/global.css' | url }}" />
 
-<meta property="og:title" content="Blog - Megge" />
-<meta property="og:description" content="Blog - Megge" />
-<meta property="og:type" content="article" />
-<meta property="og:url" content="https://megge.me/blog" />
+<meta property="og:site_name" content="Megge" />
+<meta property="og:title" content="{{ pageTitle }}" />
+<meta property="og:description" content="{{ pageDescription }}" />
+<meta property="og:type" content="{{ 'article' if isPost else 'website' }}" />
+<meta property="og:url" content="{{ pageUrl }}" />
 <meta
   property="og:image"
-  content="https://megge.me/assets/home/favicon/favicon_512px.png"
+  content="https://megge.me{{ '/assets/favicon/favicon_512px.png' | url }}"
 />
-<meta property="og:site_name" content="Blog - Megge" />
+<meta property="og:locale" content="en_US" />
+{%- if isPost and date %}
+<meta property="article:published_time" content="{{ date | dateToRfc3339 }}" />
+{%- endif %}
+<meta name="twitter:card" content="summary" />
 
 <link
   rel="icon"
@@ -55,4 +71,3 @@
   title="Megge's Blog Feed"
   href="{{ '/feed.xml' | url }}"
 />
-<link rel="canonical" href="https://megge.me{{ page.url | url }}" />
