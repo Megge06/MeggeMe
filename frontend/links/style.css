@@ -1,8 +1,11 @@
 @import url("../reset.css");
 
+/* Built from the game's bitmap font sheets: one glyph pixel is 1/8 em, so
+   font sizes that are multiples of 8px render every pixel sharp. */
 @font-face {
   font-family: minecraft;
-  src: url(../fonts/minecraft.ttf);
+  src: url(../fonts/minecraft.woff2) format("woff2");
+  font-display: block;
 }
 
 body {
@@ -10,7 +13,6 @@ body {
   font:
     24px minecraft,
     sans-serif;
-  letter-spacing: 2px;
   margin: 0;
   background-color: #1a1a1a;
   overflow-x: hidden;
@@ -119,10 +121,14 @@ body {
   padding: 20px 0;
 }
 
+/* Leave room beside the logo for the splash, and below it so the splash
+   clears the first button, as on the title screen. */
 .logo {
+  --logo-width: min(68vw, 800px);
   position: relative;
-  width: min(90vw, 800px);
-  margin-bottom: 20px;
+  width: var(--logo-width);
+  margin-bottom: calc(var(--logo-width) * 0.1);
+  container-type: inline-size;
 }
 
 .minecraft-logo {
@@ -131,41 +137,36 @@ body {
   height: auto;
 }
 
-.button-container {
-  position: relative;
-  display: block;
-  margin: 10px auto;
-  width: 600px;
-  max-width: 90vw;
-}
-
-.button-container img {
-  display: block;
-  width: 100%;
-  transition: filter 0.3s ease;
-  image-rendering: pixelated;
-}
-
-.button-container .link {
-  position: absolute;
-  inset: 0;
+/* Button sprite is 200x20 with a 3px nine-slice border, like in-game.
+   --px is one GUI pixel, so the border stays crisp at any button width. */
+.mc-button {
+  --px: 3px;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
-  cursor: pointer;
-  text-decoration: none;
+  width: 600px;
+  max-width: 90vw;
+  height: calc(20 * var(--px));
+  font-size: calc(8 * var(--px));
+  margin: 10px auto;
+  border-image: url("../assets/links/button.png") 3 fill / calc(3 * var(--px))
+    stretch;
+  image-rendering: pixelated;
   color: white;
-  font-weight: bold;
-  text-shadow: 4px 4px 0px rgba(0, 0, 0, 0.4);
+  text-decoration: none;
+  text-shadow: var(--px) var(--px) 0 #3f3f3f;
+  cursor: pointer;
 }
 
-.button-container:hover img,
-.button-container:has(.link:focus-visible) img {
-  filter: sepia(1) hue-rotate(180deg) saturate(2);
+.mc-button:focus-visible {
+  border-image-source: url("../assets/links/button_highlighted.png");
+  outline: none;
 }
 
-.button-container .link:focus-visible {
-  outline: 3px solid white;
-  outline-offset: 2px;
+@media (hover: hover) {
+  .mc-button:hover {
+    border-image-source: url("../assets/links/button_highlighted.png");
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -176,8 +177,7 @@ body {
 
 .webring {
   margin-top: 24px;
-  font-size: 14px;
-  letter-spacing: 1px;
+  font-size: 16px;
   color: rgba(255, 255, 255, 0.6);
   display: flex;
   gap: 16px;
@@ -202,17 +202,13 @@ body {
   }
 
   .logo {
-    width: min(360px, 72vw, 92dvh);
-    margin-block: -1.25rem;
+    --logo-width: min(320px, 60vw, 80dvh);
   }
 
-  .button-container {
+  .mc-button {
+    --px: 2px;
     width: min(440px, 90vw);
     margin: 4px auto;
-  }
-
-  .button-container img {
-    height: 40px;
   }
 
   .webring {
@@ -220,19 +216,35 @@ body {
   }
 }
 
+/* The game anchors the splash 123 GUI px right of centre and 39 px below
+   the top of the 256x51 logo. */
 .title-splash {
   position: absolute;
-  top: 61%;
-  left: 82%;
+  top: 76.5%;
+  left: 98%;
   margin: 0;
   translate: -50% -50%;
   rotate: -20deg;
   white-space: nowrap;
   color: #ffff00;
-  font-size: clamp(0.75rem, 2.2vw, 1.5rem);
-  letter-spacing: 0;
-  text-shadow: 2px 2px #3f3f00;
+  font-size: max(0.75rem, calc(4.2cqi * var(--splash-scale, 1)));
+  text-shadow: 0.125em 0.125em #3f3f00;
   pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .logo {
+    --logo-width: 90vw;
+  }
+
+  /* Pin the splash's right end instead of its centre, so long ones grow
+     back over the logo rather than off the screen. */
+  .title-splash {
+    left: 100%;
+    top: 78%;
+    translate: -100% -50%;
+    transform-origin: right center;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
