@@ -4,26 +4,71 @@
     {% include "basehead.html" %} {% block head %} {% endblock %}
   </head>
   <body>
-    <div class="sidebar">
-      <img id="sidebarLeft" src="" alt="" class="left" />
-      <img id="sidebarRight" src="" alt="" class="right" />
+    <script>
+      // Same time-of-day split the game uses for its sidebars and taskbar clock
+      (function () {
+        var hour = new Date().getHours();
+        document.documentElement.dataset.timeOfDay =
+          hour > 10 && hour < 18 ? "noon" : hour > 20 || hour < 8 ? "night" : "evening";
+      })();
+    </script>
+    <div class="sidebar" aria-hidden="true">
+      <img src="" alt="" class="left" />
+      <img src="" alt="" class="right" />
     </div>
     <script>
       (function () {
-        var time = new Date().getHours();
-        var src =
-          time > 10 && time < 18
-            ? "{{ '/assets/images/sidebar_day.png' | url }}"
-            : time > 20 || time < 8
-            ? "{{ '/assets/images/sidebar_night.png' | url }}"
-            : "{{ '/assets/images/sidebar_dusk.png' | url }}";
-        document.getElementById("sidebarLeft").src = src;
-        document.getElementById("sidebarRight").src = src;
+        var sources = {
+          noon: "{{ '/assets/images/sidebar_day.png' | url }}",
+          evening: "{{ '/assets/images/sidebar_dusk.png' | url }}",
+          night: "{{ '/assets/images/sidebar_night.png' | url }}",
+        };
+        var src = sources[document.documentElement.dataset.timeOfDay];
+        document.querySelectorAll(".sidebar img").forEach(function (img) {
+          img.src = src;
+        });
       })();
     </script>
-    <div class="desktop">
-      <img src="{{ '/assets/images/desktop.png' | url }}" alt="" />
-    </div>
+    <div class="desktop" aria-hidden="true"></div>
+
+    <nav class="desktop-icons" aria-label="Site">
+      {%- for item in siteNav %}
+      <a class="desktop-icon" href="{{ item.href }}"{% if item.feed %} type="application/atom+xml"{% endif %}>
+        <img src="{{ ('/assets/images/desktop/' + item.icon + '.png') | url }}" alt="" width="64" height="64" />
+        <span>{{ item.label }}</span>
+      </a>
+      {%- endfor %}
+    </nav>
+
     {{ content | safe }}
+
+    <footer class="taskbar">
+      <div class="start">
+        <button
+          type="button"
+          class="start-button"
+          id="start-button"
+          aria-expanded="false"
+          aria-controls="start-menu"
+        >
+          Start
+        </button>
+        <nav class="start-menu" id="start-menu" aria-label="Start menu" hidden>
+          <ul>
+            {%- for item in siteNav %}
+            <li>
+              <a href="{{ item.href }}"{% if item.feed %} type="application/atom+xml"{% endif %}>{{ item.label }}</a>
+            </li>
+            {%- endfor %}
+          </ul>
+        </nav>
+      </div>
+      <div class="taskbar-tasks" id="taskbar-tasks">{% block tasks %}{% endblock %}</div>
+      <div class="taskbar-clock">
+        <span class="taskbar-watch" aria-hidden="true"></span>
+        <time id="taskbar-time"></time>
+      </div>
+    </footer>
+    {% block scripts %}{% endblock %}
   </body>
 </html>

@@ -3,6 +3,22 @@
   --cursor-pointer: url("../assets/cursor/nso_point.cur"), pointer;
   --cursor-move: url("../assets/cursor/nso_move.cur"), move;
   --cursor-text: url("../assets/cursor/nso_textselector.cur"), text;
+  --cursor-busy: url("../assets/cursor/hourglass.png") 8 2, progress;
+  --cursor-blocked: url("../assets/cursor/prohibition.png") 8 8, not-allowed;
+
+  /* Palette sampled from the game's window frame and taskbar */
+  --ink: #4d23cf;
+  --mint: #90f4e4;
+  --paper: #fff8ff;
+  --titlebar: #f0d1f1;
+  --taskbar: #f7e1fb;
+  --taskbar-edge: #8365de;
+  --pink: #eaa0e8;
+
+  /* The sidebars are 242x1080 art drawn at full viewport height */
+  --sidebar-w: calc(100vh * 242 / 1080);
+  --taskbar-h: 47px;
+  --taskbar-inset: var(--sidebar-w);
 }
 
 @font-face {
@@ -39,6 +55,10 @@ a {
   cursor: var(--cursor-pointer);
 }
 
+button {
+  cursor: var(--cursor-pointer);
+}
+
 .sidebar {
   position: fixed;
   z-index: -1;
@@ -53,6 +73,7 @@ a {
   height: 100vh;
   width: auto;
   display: block;
+  image-rendering: pixelated;
 }
 
 .left {
@@ -69,23 +90,343 @@ a {
 }
 
 .desktop {
-  display: flex;
-  height: 100dvh;
-  width: 100%;
   position: fixed;
+  inset: 0;
   z-index: -2;
-  justify-content: left;
-}
-
-.desktop img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  background: #f9e3ff url("../assets/images/wallpaper.png") center / cover
+    no-repeat;
   image-rendering: pixelated;
 }
 
+/* Window frame, drawn in CSS with the colors of the game's window art. Borders
+   always land on whole device pixels, so the frame stays seamless at any size,
+   position or display scaling. Only the bottom-left tab is an image. */
+.window {
+  --frame: #e3e3e3;
+
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 4px 4px 14px;
+  border: 2px solid var(--ink);
+  background: url("../assets/images/window/deco_inactive.png") no-repeat left
+      4px bottom 0 / 62px 14px,
+    var(--frame);
+  image-rendering: pixelated;
+}
+
+.window.is-active {
+  --frame: var(--mint);
+  background-image: url("../assets/images/window/deco_active.png");
+  box-shadow: 4px 4px 0 rgba(77, 35, 207, 0.5);
+}
+
+.window[hidden] {
+  display: none;
+}
+
+.window-titlebar {
+  flex: none;
+  height: 30px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 2px;
+  border: 2px solid var(--ink);
+  background: #e3e3e3;
+  cursor: var(--cursor-move);
+  user-select: none;
+  touch-action: none;
+}
+
+.window.is-active .window-titlebar {
+  background: var(--titlebar);
+}
+
+/* The window's content panel */
+.window-titlebar + * {
+  border: 2px solid var(--ink);
+  background-color: var(--paper);
+}
+
+.window-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+
+.window-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.95rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.window-controls {
+  display: flex;
+  gap: 3px;
+}
+
+.window-button {
+  display: block;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.window-button img {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.window-button:hover img,
+.window-button:focus-visible img {
+  filter: brightness(1.15) saturate(1.3);
+}
+
+.window-button:active img {
+  transform: translateY(1px);
+}
+
+/* Desktop shortcuts, in the column just right of the left sidebar like in the game */
+.desktop-icons {
+  position: fixed;
+  top: 1.5rem;
+  left: calc(var(--sidebar-w) + 1.25rem);
+  z-index: 1;
+  display: none;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.desktop-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 84px;
+  padding: 4px 2px;
+  color: var(--ink);
+  font-size: 0.8rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.desktop-icon img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+.desktop-icon span {
+  padding: 0 4px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.desktop-icon:hover span,
+.desktop-icon:focus-visible span {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.desktop-icon:hover img {
+  transform: translateY(-2px);
+}
+
+@media (min-width: 1200px) and (min-height: 640px) and (min-aspect-ratio: 4/3) {
+  .desktop-icons {
+    display: flex;
+  }
+}
+
+/* Taskbar, rebuilt from the game's footer */
+.taskbar {
+  position: fixed;
+  bottom: 0;
+  left: var(--taskbar-inset);
+  right: var(--taskbar-inset);
+  z-index: 1000;
+  height: var(--taskbar-h);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 0;
+  background: var(--taskbar);
+  border-top: 2px solid #fff;
+  color: var(--ink);
+  font-size: 0.9rem;
+  user-select: none;
+}
+
+@media (max-aspect-ratio: 3/2) {
+  :root {
+    --taskbar-inset: 0px;
+  }
+}
+
+.taskbar > * + * {
+  position: relative;
+  padding-left: 12px;
+}
+
+/* Raised white/purple divider from the original footer art */
+.taskbar > * + *::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 32px;
+  transform: translateY(-50%);
+  background: #fff;
+  box-shadow: 2px 0 0 var(--taskbar-edge);
+}
+
+.start {
+  position: relative;
+  flex: none;
+}
+
+.start-button {
+  display: block;
+  width: 136px;
+  height: 32px;
+  padding: 0 0 0 44px;
+  border: 0;
+  background: url("../assets/images/taskbar/start.png") no-repeat;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  image-rendering: pixelated;
+}
+
+.start-button[aria-expanded="true"],
+.start-button:active {
+  background-image: url("../assets/images/taskbar/start_pressed.png");
+}
+
+.start-menu {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 0;
+  width: 216px;
+  min-height: 204px;
+  padding: 8px 6px 8px 14px;
+  background: url("../assets/images/taskbar/start_menu.png") no-repeat top
+    left / 100% 100%;
+  box-shadow: 4px 4px 0 rgba(77, 35, 207, 0.5);
+  image-rendering: pixelated;
+  text-align: left;
+}
+
+.start-menu[hidden] {
+  display: none;
+}
+
+.start-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-menu a {
+  display: block;
+  padding: 5px 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.start-menu a:hover,
+.start-menu a:focus-visible {
+  background: url("../assets/images/taskbar/menu_selected.png") no-repeat
+    center / 100% 100%;
+  color: #fff;
+  outline: none;
+}
+
+.taskbar-tasks {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 160px;
+  height: 32px;
+  padding: 0 10px 0 4px;
+  border: 2px solid var(--taskbar-edge);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.task img {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.task span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task[aria-pressed="true"] {
+  background: var(--titlebar);
+  box-shadow: inset 2px 2px 0 rgba(77, 35, 207, 0.25);
+}
+
+.task:hover {
+  background: var(--mint);
+}
+
+.taskbar-clock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.taskbar-watch {
+  width: 20px;
+  height: 20px;
+  background: url("../assets/images/taskbar/watch_noon.png");
+  image-rendering: pixelated;
+}
+
+:root[data-time-of-day="evening"] .taskbar-watch {
+  background-image: url("../assets/images/taskbar/watch_evening.png");
+}
+
+:root[data-time-of-day="night"] .taskbar-watch {
+  background-image: url("../assets/images/taskbar/watch_night.png");
+}
+
 @media (max-width: 760px), (orientation: landscape) and (max-height: 600px) {
-  .sidebar {
+  .sidebar,
+  .desktop-icons,
+  .taskbar {
     display: none;
   }
 }

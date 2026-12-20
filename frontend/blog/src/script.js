@@ -1,13 +1,23 @@
 const win = document.getElementById("post-window");
-const ame = document.getElementById("ame-window");
-const img = ame?.querySelector("img.ame");
+const blogWindow = document.getElementById("blog-window");
+const ameWindow = document.getElementById("ame-window");
+const blogWindowTitle = document.getElementById("blog-window-title");
 const originalListHTML = win.innerHTML;
 const listDocumentTitle = document.title;
+const listWindowTitle = blogWindowTitle.textContent;
 const compactLayoutQuery = window.matchMedia(
   "(max-width: 760px), (orientation: landscape) and (max-height: 600px)",
 );
+const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+const windows = [blogWindow, ameWindow];
 let activePostRequest;
 
+function taskbarHeight() {
+  const taskbar = document.querySelector(".taskbar");
+  return taskbar && taskbar.offsetParent !== null ? taskbar.offsetHeight : 0;
+}
+
+// Windows move by their title bar and stay inside the screen above the taskbar
 function enableDragging(el) {
   if (!el) return;
 
@@ -22,12 +32,13 @@ function enableDragging(el) {
   function beginDrag(event) {
     if (
       compactLayoutQuery.matches ||
+      el.classList.contains("is-maximized") ||
       !event.isPrimary ||
       event.button !== 0 ||
-      event.target !== el
+      !event.target.closest(".window-titlebar") ||
+      event.target.closest("button")
     ) return;
     const rect = el.getBoundingClientRect();
-    if (el === win && event.clientY - rect.top > 32) return;
 
     startX = event.clientX - currentX;
     startY = event.clientY - currentY;
@@ -35,7 +46,7 @@ function enableDragging(el) {
       left: currentX - rect.left,
       right: currentX + window.innerWidth - rect.right,
       top: currentY - rect.top,
-      bottom: currentY + window.innerHeight - rect.bottom,
+      bottom: currentY + window.innerHeight - taskbarHeight() - rect.bottom,
     };
     dragging = true;
     el.setPointerCapture(event.pointerId);
@@ -64,21 +75,129 @@ function enableDragging(el) {
   });
 }
 
-enableDragging(win);
-enableDragging(ame);
+windows.forEach(enableDragging);
 
 let zIndexCounter = 10;
 
-function bringToFront(element) {
-  zIndexCounter++;
-  element.style.zIndex = zIndexCounter;
+function taskButtonFor(windowEl) {
+  return document.querySelector(`.task[data-window="${windowEl.id}"]`);
 }
 
-win.addEventListener("mousedown", () => bringToFront(win));
-win.addEventListener("touchstart", () => bringToFront(win));
+// Like the game: the front window gets the colored frame, the others go grey
+function focusWindow(windowEl) {
+  if (!windowEl || windowEl.hidden) return;
+  zIndexCounter++;
+  windowEl.style.zIndex = zIndexCounter;
+  windows.forEach((other) => {
+    const active = other === windowEl;
+    other.classList.toggle("is-active", active);
+    taskButtonFor(other)?.setAttribute("aria-pressed", String(active && !other.hidden));
+  });
+}
 
-ame.addEventListener("mousedown", () => bringToFront(ame));
-ame.addEventListener("touchstart", () => bringToFront(ame));
+function minimizeWindow(windowEl) {
+  windowEl.hidden = true;
+  taskButtonFor(windowEl)?.setAttribute("aria-pressed", "false");
+  const next = windows.find((other) => !other.hidden);
+  if (next) focusWindow(next);
+}
+
+function restoreWindow(windowEl) {
+  windowEl.hidden = false;
+  focusWindow(windowEl);
+}
+
+function toggleMaximize(windowEl) {
+  const maximized = windowEl.classList.toggle("is-maximized");
+  windowEl
+    .querySelector('[data-action="maximize"]')
+    ?.setAttribute("aria-pressed", String(maximized));
+  focusWindow(windowEl);
+}
+
+windows.forEach((windowEl) => {
+  windowEl.addEventListener("pointerdown", () => focusWindow(windowEl));
+  windowEl.addEventListener("focusin", () => focusWindow(windowEl));
+
+  windowEl.querySelector(".window-titlebar").addEventListener("dblclick", (event) => {
+    if (event.target.closest("button") || compactLayoutQuery.matches) return;
+    if (windowEl.querySelector('[data-action="maximize"]')) toggleMaximize(windowEl);
+  });
+
+  windowEl.querySelectorAll(".window-button").forEach((button) => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.action;
+      if (action === "maximize") {
+        toggleMaximize(windowEl);
+      } else if (action === "minimize") {
+        minimizeWindow(windowEl);
+      } else if (action === "close") {
+        if (windowEl !== blogWindow) {
+          minimizeWindow(windowEl);
+        } else if (win.querySelector(".post-header")) {
+          loadList();
+        } else {
+          window.location.href = "/";
+        }
+      }
+    });
+  });
+});
+
+document.querySelectorAll(".task").forEach((task) => {
+  task.addEventListener("click", () => {
+    const windowEl = document.getElementById(task.dataset.window);
+    if (!windowEl) return;
+    if (windowEl.hidden) {
+      restoreWindow(windowEl);
+    } else if (windowEl.classList.contains("is-active")) {
+      minimizeWindow(windowEl);
+    } else {
+      focusWindow(windowEl);
+    }
+  });
+});
+
+focusWindow(blogWindow);
+
+// Start menu
+const startButton = document.getElementById("start-button");
+const startMenu = document.getElementById("start-menu");
+
+function setStartMenu(open) {
+  startMenu.hidden = !open;
+  startButton.setAttribute("aria-expanded", String(open));
+  if (open) startMenu.querySelector("a")?.focus();
+}
+
+startButton?.addEventListener("click", () => setStartMenu(startMenu.hidden));
+
+document.addEventListener("pointerdown", (event) => {
+  if (startMenu && !startMenu.hidden && !event.target.closest(".start")) {
+    setStartMenu(false);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && startMenu && !startMenu.hidden) {
+    setStartMenu(false);
+    startButton.focus();
+  }
+});
+
+// Taskbar clock
+const clock = document.getElementById("taskbar-time");
+
+function updateClock() {
+  if (!clock) return;
+  const now = new Date();
+  const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  clock.textContent = time;
+  clock.dateTime = now.toISOString();
+}
+
+updateClock();
+setInterval(updateClock, 15000);
 
 async function loadPost(postUrl, event, pushState = true) {
   if (event) event.preventDefault();
@@ -119,10 +238,14 @@ async function loadPost(postUrl, event, pushState = true) {
 
     const postTitle = adoptedHeader.querySelector(".post-title");
     if (postTitle) {
-      document.title = `${postTitle.textContent.trim()} - Megge's Blog`;
+      const titleText = postTitle.textContent.trim();
+      document.title = `${titleText} - Megge's Blog`;
+      blogWindowTitle.textContent = titleText;
       postTitle.tabIndex = -1;
       postTitle.focus({ preventScroll: true });
     }
+    restoreWindow(blogWindow);
+    ameReact("talk");
 
     if (pushState) {
       history.pushState({ type: "post", url: url }, "", url);
@@ -144,7 +267,7 @@ async function loadPost(postUrl, event, pushState = true) {
 }
 
 async function loadComments(container, slug, url) {
-  container.innerHTML = `<h3>Comments & Mentions</h3><div class="comments-list">Loading...</div>`;
+  container.innerHTML = `<h3>Comments & Mentions</h3><div class="comments-list"><span class="loading-spinner" aria-hidden="true"></span>Loading...</div>`;
 
   const formHtml = `
     <form class="comment-form">
@@ -201,6 +324,7 @@ async function loadComments(container, slug, url) {
 
       if (res.ok) {
         form.reset();
+        ameReact("positive");
         await fetchAndRenderComments(listDiv, slug, url);
       } else {
         const text = await res.text();
@@ -247,7 +371,8 @@ async function fetchWebmentions(targetUrl) {
 }
 
 async function fetchAndRenderComments(listDiv, slug, url) {
-  listDiv.innerHTML = "Loading interactions...";
+  listDiv.innerHTML =
+    '<span class="loading-spinner" aria-hidden="true"></span>Loading interactions...';
 
   const targetUrl = new URL(url, window.location.origin).href;
 
@@ -431,6 +556,7 @@ function loadList(event = null, pushState = true) {
   win.innerHTML = originalListHTML;
   win.scrollTop = 0;
   document.title = listDocumentTitle;
+  blogWindowTitle.textContent = listWindowTitle;
   if (pushState) {
     history.pushState({ type: "list" }, "", "/blog/");
   }
@@ -441,37 +567,92 @@ function loadList(event = null, pushState = true) {
   }
 }
 
-function setAmeExpressionTemp(expression, length = 1500) {
-  if (!ame) return;
-  if (!img) return;
-  if (img.id == "ame-temp-expression") return;
-  img.src = `${window.AME_ASSETS_PATH}${expression}.png`;
-  img.id = "ame-temp-expression";
-  setTimeout(() => {
-    img.src = `${window.AME_ASSETS_PATH}neutral.png`;
-    img.removeAttribute("id");
-  }, length);
+// Ame plays the game's own stream animations. Each clip is a horizontal strip of
+// 348x227 frames plus the keyframe timeline read from the game's AnimationClip.
+const ameSprite = document.getElementById("ame");
+const ameClips = window.AME_ANIMATIONS || {};
+let ameToken = 0;
+
+const ameActivities = {
+  noon: ["game", "nail", "handspinner", "headphone", "comic", "egosearching", "tv", "selfie", "voice", "happy"],
+  evening: ["game", "nail", "handspinner", "headphone", "comic", "egosearching", "tv", "movie", "smile", "happy"],
+  night: ["sleep", "sleep", "movie", "movie", "comic", "egosearching", "game", "headphone"],
+};
+
+function showAmeFrame(name, frame) {
+  const clip = ameClips[name];
+  if (!ameSprite || !clip) return;
+  ameSprite.style.backgroundImage = `url("${window.AME_ASSETS_PATH}${name}.webp")`;
+  ameSprite.style.backgroundSize = `${clip.frames * 100}% 100%`;
+  const x = clip.frames > 1 ? (frame / (clip.frames - 1)) * 100 : 0;
+  ameSprite.style.backgroundPosition = `${x}% 0`;
 }
 
-function blink() {
-  if (!img) return;
-  if (img.id == "ame-temp-expression") return;
-  img.src = `${window.AME_ASSETS_PATH}blink.png`;
-  setTimeout(() => {
-    img.src = `${window.AME_ASSETS_PATH}neutral.png`;
-  }, 150);
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
 }
 
-function randomExpression() {
-  const expressions = ["game", "movie", "obsessed"];
-  const expr = expressions[Math.floor(Math.random() * expressions.length)];
-  setAmeExpressionTemp(expr, 5000);
+// Resolves true when the clip finished, false when something else took over
+async function playAmeClip(name, loops, token) {
+  const clip = ameClips[name];
+  if (!clip) return token === ameToken;
+  for (let loop = 0; loop < loops; loop++) {
+    const start = performance.now();
+    for (const [time, frame] of clip.timeline) {
+      await wait(start + time * 1000 - performance.now());
+      if (token !== ameToken) return false;
+      showAmeFrame(name, frame);
+    }
+    await wait(start + clip.duration * 1000 - performance.now());
+    if (token !== ameToken) return false;
+  }
+  return true;
 }
 
-if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  setInterval(randomExpression, 20000);
-  setInterval(blink, 3000 + Math.random() * 2000);
+function randomItem(list) {
+  return list[Math.floor(Math.random() * list.length)];
 }
+
+async function ameRoutine(token) {
+  while (token === ameToken) {
+    if (!(await playAmeClip("idle", 2 + Math.floor(Math.random() * 2), token))) return;
+    const timeOfDay = document.documentElement.dataset.timeOfDay || "noon";
+    const activity = randomItem(ameActivities[timeOfDay] || ameActivities.noon);
+    const loops = Math.max(1, Math.min(6, Math.round(10 / ameClips[activity].duration)));
+    if (!(await playAmeClip(activity, loops, token))) return;
+  }
+}
+
+function ameReact(name) {
+  if (!ameSprite || !ameClips[name]) return;
+  const token = ++ameToken;
+  if (reducedMotionQuery.matches) {
+    const timeline = ameClips[name].timeline;
+    showAmeFrame(name, timeline[timeline.length - 1][1]);
+    setTimeout(() => {
+      if (token === ameToken) showAmeFrame("idle", 0);
+    }, 1500);
+    return;
+  }
+  playAmeClip(name, 1, token).then((finished) => {
+    if (finished) ameRoutine(token);
+  });
+}
+
+function startAme() {
+  if (!ameSprite) return;
+  // Fetch every strip up front so switching clips never flashes an empty room
+  Object.keys(ameClips).forEach((name) => {
+    new Image().src = `${window.AME_ASSETS_PATH}${name}.webp`;
+  });
+  const token = ++ameToken;
+  showAmeFrame("idle", 0);
+  if (!reducedMotionQuery.matches) ameRoutine(token);
+}
+
+ameSprite?.addEventListener("click", () => ameReact("positive"));
+reducedMotionQuery.addEventListener("change", startAme);
+startAme();
 
 // Only accept same-origin blog post paths, so ?post= can't pull in markup from another site
 function toBlogPostPath(value) {

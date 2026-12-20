@@ -2,4 +2,19 @@
 
 <link rel="stylesheet" href="{{ '/css/home.css' | url }}" />
 
+{% endblock %} {% block tasks %}
+<button type="button" class="task" data-window="blog-window" aria-pressed="true">
+  <img src="{{ '/assets/images/taskbar/poketter.png' | url }}" alt="" width="24" height="24" />
+  <span>Blog</span>
+</button>
+<button type="button" class="task" data-window="ame-window" aria-pressed="false">
+  <img src="{{ '/assets/images/taskbar/ame.png' | url }}" alt="" width="24" height="24" />
+  <span>Ame</span>
+</button>
+{% endblock %} {% block scripts %}
+<script>
+  window.AME_ASSETS_PATH = "{{ '/assets/images/ame/' | url }}";
+  window.AME_ANIMATIONS = {{ ameAnimations | dump | safe }};
+</script>
+<script src="{{ '/script.js' | url }}"></script>
 {% endblock %}

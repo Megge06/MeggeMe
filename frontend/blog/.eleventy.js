@@ -17,6 +17,14 @@ module.exports = function (eleventyConfig) {
     return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
   });
 
+  // Posts are dated in UTC midnight, so format in UTC to keep the day stable
+  eleventyConfig.addFilter("readableDate", function (date) {
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return date;
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getUTCFullYear()}/${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())}`;
+  });
+
   eleventyConfig.addFilter(
     "getNewestCollectionItemDate",
     function (collection) {

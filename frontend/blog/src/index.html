@@ -10,72 +10,97 @@ title: "Blog"
   />
 </a>
 
-<main class="post-window h-feed" id="post-window" aria-busy="false">
-  <h1 class="p-name">{{ title }}</h1>
-
-  <p>
-    Hello and welcome to my blog! If you want to know about my random thoughts
-    and such, keep an eye on this page.
-    <a
-      href="{{ '/feed.xml' | url }}"
-      type="application/atom+xml"
-      rel="alternate"
-      >Atom feed</a
-    >
-  </p>
-
-  <div class="post-list">
-    <ul>
-      {% for post in collections.posts %}
-
-      <li class="h-entry">
-        <img
-          src="{{ '/assets/images/icon_cho.png' | url }}"
-          alt="Author icon"
-        />
-        <h2>
-          <a
-            class="u-url p-name"
-            href="{{ post.url | url }}"
-            onclick="loadPost('{{ post.url | url }}', event); return false;"
-          >{{ post.data.title }}</a>
-        </h2>
-
-        <p class="post-date">
-          <span class="p-author h-card">
-            <a class="u-url p-name" href="https://megge.me/">{{ post.data.author }}</a>
-          </span>
-          <time
-            class="dt-published"
-            datetime="{{ post.data.date | dateToRfc3339 }}"
-          >{{ post.data.date }}</time>
-        </p>
-
-        <p class="post-description p-summary">{{ post.data.description }}</p>
-
-        <p class="interactions">
-          <img src="{{ '/assets/images/icon_star.png' | url }}" alt="Star" />
-          <img
-            src="{{ '/assets/images/icon_retweet.png' | url }}"
-            alt="Retweet"
-          />
-        </p>
-      </li>
-
-      {% endfor %}
-    </ul>
+<section class="window blog-window is-active" id="blog-window" aria-labelledby="blog-window-title">
+  <div class="window-titlebar">
+    <img class="window-icon" src="{{ '/assets/images/taskbar/poketter.png' | url }}" alt="" width="24" height="24" />
+    <span class="window-title" id="blog-window-title">Blog</span>
+    <div class="window-controls">
+      <button type="button" class="window-button" data-action="minimize" aria-label="Minimize">
+        <img src="{{ '/assets/images/window/minimize.png' | url }}" alt="" width="20" height="20" />
+      </button>
+      <button type="button" class="window-button" data-action="maximize" aria-label="Maximize" aria-pressed="false">
+        <img src="{{ '/assets/images/window/maximize.png' | url }}" alt="" width="20" height="20" />
+      </button>
+      <button type="button" class="window-button" data-action="close" aria-label="Close">
+        <img src="{{ '/assets/images/window/close.png' | url }}" alt="" width="20" height="20" />
+      </button>
+    </div>
   </div>
-</main>
-<div class="ame-window" id="ame-window">
-  <img
-    class="ame"
-    src="{{ '/assets/images/ame/neutral.png' | url }}"
-    alt="Ame"
-    onclick="setAmeExpressionTemp('smiling')"
-  />
-</div>
 
-<script>
-  window.AME_ASSETS_PATH = "{{ '/assets/images/ame/' | url }}";
-</script>
-<script src="{{ '/script.js' | url }}"></script>
+  <main class="post-window h-feed" id="post-window" aria-busy="false">
+    <h1 class="p-name">{{ title }}</h1>
+
+    <p>
+      Hello and welcome to my blog! If you want to know about my random thoughts
+      and such, keep an eye on this page.
+      <a
+        href="{{ '/feed.xml' | url }}"
+        type="application/atom+xml"
+        rel="alternate"
+        >Atom feed</a
+      >
+    </p>
+
+    <div class="post-list">
+      <ul>
+        {% for post in collections.posts %}
+
+        <li class="h-entry">
+          <img
+            src="{{ '/assets/images/icon_cho.png' | url }}"
+            alt="Author icon"
+            width="51"
+            height="51"
+          />
+          <h2>
+            <a
+              class="u-url p-name"
+              href="{{ post.url | url }}"
+              onclick="loadPost('{{ post.url | url }}', event); return false;"
+            >{{ post.data.title }}</a>
+          </h2>
+
+          <p class="post-date">
+            <span class="p-author h-card">
+              <a class="u-url p-name" href="https://megge.me/">{{ post.data.author }}</a>
+            </span>
+            <time
+              class="dt-published"
+              datetime="{{ post.data.date | dateToRfc3339 }}"
+            >{{ post.data.date | readableDate }}</time>
+          </p>
+
+          <p class="post-description p-summary">{{ post.data.description }}</p>
+
+          <p class="interactions">
+            <img src="{{ '/assets/images/icon_star.png' | url }}" alt="Star" />
+            <img
+              src="{{ '/assets/images/icon_retweet.png' | url }}"
+              alt="Retweet"
+            />
+          </p>
+        </li>
+
+        {% endfor %}
+      </ul>
+    </div>
+  </main>
+</section>
+
+<section class="window ame-window" id="ame-window" aria-labelledby="ame-window-title">
+  <div class="window-titlebar">
+    <img class="window-icon" src="{{ '/assets/images/taskbar/ame.png' | url }}" alt="" width="24" height="24" />
+    <span class="window-title" id="ame-window-title">Ame</span>
+    <div class="window-controls">
+      <button type="button" class="window-button" data-action="minimize" aria-label="Minimize">
+        <img src="{{ '/assets/images/window/minimize.png' | url }}" alt="" width="20" height="20" />
+      </button>
+      <button type="button" class="window-button" data-action="close" aria-label="Close">
+        <img src="{{ '/assets/images/window/close.png' | url }}" alt="" width="20" height="20" />
+      </button>
+    </div>
+  </div>
+  <div class="ame-room">
+    <button type="button" class="ame" id="ame" aria-label="Poke Ame"></button>
+  </div>
+</section>

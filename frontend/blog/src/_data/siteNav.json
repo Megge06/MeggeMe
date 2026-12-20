@@ -1,0 +1,8 @@
+[
+  { "label": "Home", "href": "/", "icon": "home" },
+  { "label": "About Me", "href": "/about_me/", "icon": "about" },
+  { "label": "Photos", "href": "/photos/", "icon": "photos" },
+  { "label": "Links", "href": "/links/", "icon": "links" },
+  { "label": "Guestbook", "href": "/guestbook/", "icon": "guestbook" },
+  { "label": "Atom Feed", "href": "/blog/feed.xml", "icon": "feed", "feed": true }
+]
