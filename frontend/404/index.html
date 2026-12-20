@@ -48,10 +48,80 @@
       href="/assets/home/favicon/favicon_512px.png"
     />
 
+    <link
+      rel="preload"
+      href="/fonts/Aller_Rg.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/RifficFree-Bold.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+
     <title>404</title>
     <link rel="stylesheet" href="/404/style.css" />
   </head>
   <body>
-    <h1>Error 404</h1>
+    <div class="scene" aria-hidden="true">
+      <div class="space">
+        <div class="stars"></div>
+        <div class="milky-way"></div>
+      </div>
+      <img
+        class="room"
+        src="/assets/404/bg_1920.webp"
+        srcset="/assets/404/bg_1920.webp 1920w, /assets/404/bg_3840.webp 3840w"
+        sizes="max(100vw, 177.78vh)"
+        alt=""
+      />
+      <img
+        class="room highlight"
+        src="/assets/404/bg_highlight_1920.webp"
+        srcset="
+          /assets/404/bg_highlight_1920.webp 1920w,
+          /assets/404/bg_highlight_3840.webp 3840w
+        "
+        sizes="max(100vw, 177.78vh)"
+        alt=""
+      />
+    </div>
+
+    <div class="fade-in" aria-hidden="true"></div>
+
+    <section class="say" aria-label="Monika" hidden>
+      <div class="textbox">
+        <div class="namebox"><span class="name">Monika</span></div>
+        <p class="what" aria-hidden="true"></p>
+        <div class="ctc" aria-hidden="true"></div>
+      </div>
+      <p class="sr-only" aria-live="polite"></p>
+      <nav class="quick-menu" aria-label="Dialogue controls">
+        <button type="button" class="quick" data-action="auto">Auto</button>
+        <button type="button" class="quick" data-action="skip">Skip</button>
+      </nav>
+    </section>
+
+    <div class="overlay"></div>
+
+    <main
+      class="confirm"
+      role="alertdialog"
+      aria-labelledby="prompt"
+      aria-modal="true"
+    >
+      <h1 id="prompt" class="prompt">Page not found.</h1>
+      <a class="button" href="/">OK</a>
+    </main>
+
+    <script src="/404/script.js" type="module"></script>
   </body>
 </html>

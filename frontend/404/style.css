@@ -1,1 +1,521 @@
 @import url("../reset.css");
+
+/* Fonts and colors are the ones DDLC's own GUI uses. */
+@font-face {
+  font-family: "Aller";
+  src: url("/fonts/Aller_Rg.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Riffic";
+  src: url("/fonts/RifficFree-Bold.ttf") format("truetype");
+  font-weight: bold;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --frame-fill: #ffe6f4;
+  --frame-border: #ffbde1;
+  --outline: #bb5599;
+  --outline-hover: #ffaacc;
+
+  /* One game pixel: the game renders at 1280x720, so the UI is sized in
+     these units to keep its proportions at any resolution. */
+  --u: min(100vw / 1280, 100dvh / 720);
+  /* Same, but with a floor so text stays readable on phones. */
+  --k: max(var(--u), 0.65px);
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* The scene behaves like object-fit: cover on a 16:9 canvas. */
+.scene {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 100dvh * 16 / 9);
+  height: max(100dvh, 100vw * 9 / 16);
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+
+/* Space seen through the windows, drifting like it does in-game. */
+.space {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+
+.stars,
+.milky-way {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  background-repeat: repeat-x;
+  background-size: 50% 100%;
+  will-change: transform;
+}
+
+.stars {
+  background-image: url("/assets/404/stars.webp");
+  animation: drift 1200s linear infinite;
+}
+
+.milky-way {
+  background-image: url("/assets/404/milky_way.webp");
+  animation: drift 180s linear infinite;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.room {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* The sunlight slowly breathes in and out. */
+.highlight {
+  animation: breathe 4s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The scene fades in from black, like a scene change in the game. */
+.fade-in {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  pointer-events: none;
+  animation: fade-out 1.2s ease-in both;
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ---------- Dialogue ---------- */
+
+/* Everything in here is sized in em, where 1em is the game's 24px text. */
+.say {
+  position: fixed;
+  left: 50%;
+  bottom: max(var(--u) * 5.4, env(safe-area-inset-bottom, 0px) + 6px);
+  transform: translateX(-50%);
+  width: min(34em, 100vw - 16px);
+  font-size: calc(var(--k) * 24);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.3s ease;
+}
+
+.say[hidden] {
+  display: block;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.say.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* gui/textbox.png, rebuilt in CSS so it stays sharp at any size. */
+.textbox {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 6.083em;
+  padding: 1.083em 1.5em 1.4em;
+  border: 0.125em solid #ffdfee;
+  border-radius: 0.375em;
+}
+
+/* Fill, polka dots and the pale sweep along the bottom. The whole layer fades
+   towards the bottom, dots included, like the original image. */
+.textbox::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 0.25em;
+  background:
+    radial-gradient(
+      75% 150% at 50% 212%,
+      rgb(255 240 248 / 0.35) 99.6%,
+      transparent 100%
+    ),
+    radial-gradient(circle, #ff96c6 0.36em, transparent 0.38em) 0 0 / 1.94em
+      1.94em,
+    radial-gradient(circle, #ff96c6 0.36em, transparent 0.38em) 0.97em 0.97em /
+      1.94em 1.94em,
+    #ffa8d2;
+  mask-image: linear-gradient(#000, rgb(0 0 0 / 0.68));
+  pointer-events: none;
+}
+
+.namebox {
+  position: absolute;
+  bottom: 100%;
+  left: 1.292em;
+  width: 7em;
+  height: 1.625em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.4em 0.4em 0 0;
+  background: linear-gradient(
+    rgb(255 238 246 / 0.9) 70%,
+    rgb(214 186 200 / 0.9)
+  );
+}
+
+/* Ren'Py outlines [(3, "#b59", 0, 0), (1, "#b59", 1, 1)] */
+.name {
+  font-family: "Riffic", sans-serif;
+  font-weight: bold;
+  font-size: 1em;
+  line-height: 1;
+  color: #fff;
+  text-shadow:
+    0.125em 0 0 var(--outline),
+    0.1155em 0.0478em 0 var(--outline),
+    0.0884em 0.0884em 0 var(--outline),
+    0.0478em 0.1155em 0 var(--outline),
+    0 0.125em 0 var(--outline),
+    -0.0478em 0.1155em 0 var(--outline),
+    -0.0884em 0.0884em 0 var(--outline),
+    -0.1155em 0.0478em 0 var(--outline),
+    -0.125em 0 0 var(--outline),
+    -0.1155em -0.0478em 0 var(--outline),
+    -0.0884em -0.0884em 0 var(--outline),
+    -0.0478em -0.1155em 0 var(--outline),
+    0 -0.125em 0 var(--outline),
+    0.0478em -0.1155em 0 var(--outline),
+    0.0884em -0.0884em 0 var(--outline),
+    0.1155em -0.0478em 0 var(--outline),
+    0.0625em 0.0625em 0 var(--outline),
+    0.0833em 0.0833em 0 var(--outline),
+    0.1667em 0.1667em 0 var(--outline);
+}
+
+/* Ren'Py outlines [(2, "#000000aa", 0, 0)] */
+.what {
+  position: relative;
+  min-height: 2.6em;
+  font-family: "Aller", sans-serif;
+  font-size: 1em;
+  line-height: 1.3;
+  color: #fff;
+  -webkit-text-stroke: 0.1667em rgb(0 0 0 / 0.667);
+  paint-order: stroke fill;
+  overflow-wrap: break-word;
+}
+
+.what .unrevealed {
+  visibility: hidden;
+}
+
+/* gui/ctc.png, pulsing at the end of a finished line. */
+.ctc {
+  position: absolute;
+  right: 0.35em;
+  bottom: 0.36em;
+  width: 0.75em;
+  height: 0.75em;
+  background: #fff;
+  clip-path: polygon(20% 8%, 92% 50%, 20% 92%);
+  opacity: 0;
+}
+
+.say.done .ctc {
+  animation: ctc 1.5s infinite;
+}
+
+@keyframes ctc {
+  0% {
+    opacity: 0;
+    transform: translateX(-0.21em);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(0);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    opacity: 0.5;
+    transform: translateX(-0.21em);
+  }
+}
+
+.quick-menu {
+  position: absolute;
+  left: 50%;
+  /* Sits on the inside of the textbox's bottom border. */
+  bottom: 0.4em;
+  transform: translateX(-50%);
+  display: flex;
+  font-size: max(0.583em, 12px);
+}
+
+.quick {
+  padding: 0.2em 0.71em;
+  font: inherit;
+  line-height: 1;
+  font-family: "Aller", sans-serif;
+  color: #552222;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.quick:hover,
+.quick:focus-visible {
+  color: #cc6699;
+  outline: none;
+}
+
+.quick[aria-pressed="true"] {
+  color: #fff;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Popup ---------- */
+
+/* gui/overlay/confirm.png is a flat 60% white. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(255 255 255 / 0.6);
+  animation: appear 0.25s ease-out both;
+}
+
+/* With JS the popup waits for the dialogue; without it, it shows at once. */
+.js .overlay,
+.js .confirm {
+  display: none;
+}
+
+.js.popup .overlay,
+.js.popup .confirm {
+  display: flex;
+}
+
+.confirm {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25em;
+
+  font-size: max(18px, var(--u) * 24);
+  width: min(25em, 100vw - 32px);
+  min-height: 10.4em;
+  padding: 1.667em;
+
+  background: var(--frame-fill);
+  border: max(2px, var(--u) * 4) solid var(--frame-border);
+
+  animation: appear 0.25s ease-out both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.prompt {
+  font-family: "Aller", sans-serif;
+  font-size: 1em;
+  font-weight: normal;
+  line-height: 1.3;
+  color: #000;
+  text-align: center;
+}
+
+/* Ren'Py outlines [(4, "#b59", 0, 0), (2, "#b59", 2, 2)], drawn as rings of
+   shadows so corners come out round like Ren'Py's instead of mitered. */
+.button {
+  --oc: var(--outline);
+  /* Bigger hit area without moving the text. */
+  padding: 0.4em 1em;
+  margin: -0.4em -1em;
+  font-family: "Riffic", sans-serif;
+  font-weight: bold;
+  font-size: 1em;
+  line-height: 1.3;
+  color: #fff;
+  text-decoration: none;
+  text-shadow:
+    0.1667em 0em 0 var(--oc),
+    0.1635em 0.0325em 0 var(--oc),
+    0.154em 0.0638em 0 var(--oc),
+    0.1386em 0.0926em 0 var(--oc),
+    0.1179em 0.1179em 0 var(--oc),
+    0.0926em 0.1386em 0 var(--oc),
+    0.0638em 0.154em 0 var(--oc),
+    0.0325em 0.1635em 0 var(--oc),
+    0em 0.1667em 0 var(--oc),
+    -0.0325em 0.1635em 0 var(--oc),
+    -0.0638em 0.154em 0 var(--oc),
+    -0.0926em 0.1386em 0 var(--oc),
+    -0.1179em 0.1179em 0 var(--oc),
+    -0.1386em 0.0926em 0 var(--oc),
+    -0.154em 0.0638em 0 var(--oc),
+    -0.1635em 0.0325em 0 var(--oc),
+    -0.1667em 0em 0 var(--oc),
+    -0.1635em -0.0325em 0 var(--oc),
+    -0.154em -0.0638em 0 var(--oc),
+    -0.1386em -0.0926em 0 var(--oc),
+    -0.1179em -0.1179em 0 var(--oc),
+    -0.0926em -0.1386em 0 var(--oc),
+    -0.0638em -0.154em 0 var(--oc),
+    -0.0325em -0.1635em 0 var(--oc),
+    -0em -0.1667em 0 var(--oc),
+    0.0325em -0.1635em 0 var(--oc),
+    0.0638em -0.154em 0 var(--oc),
+    0.0926em -0.1386em 0 var(--oc),
+    0.1179em -0.1179em 0 var(--oc),
+    0.1386em -0.0926em 0 var(--oc),
+    0.154em -0.0638em 0 var(--oc),
+    0.1635em -0.0325em 0 var(--oc),
+    0.0833em 0em 0 var(--oc),
+    0.077em 0.0319em 0 var(--oc),
+    0.0589em 0.0589em 0 var(--oc),
+    0.0319em 0.077em 0 var(--oc),
+    0em 0.0833em 0 var(--oc),
+    -0.0319em 0.077em 0 var(--oc),
+    -0.0589em 0.0589em 0 var(--oc),
+    -0.077em 0.0319em 0 var(--oc),
+    -0.0833em 0em 0 var(--oc),
+    -0.077em -0.0319em 0 var(--oc),
+    -0.0589em -0.0589em 0 var(--oc),
+    -0.0319em -0.077em 0 var(--oc),
+    -0em -0.0833em 0 var(--oc),
+    0.0319em -0.077em 0 var(--oc),
+    0.0589em -0.0589em 0 var(--oc),
+    0.077em -0.0319em 0 var(--oc),
+    0.1667em 0.0833em 0 var(--oc),
+    0.1638em 0.1049em 0 var(--oc),
+    0.1555em 0.125em 0 var(--oc),
+    0.1423em 0.1423em 0 var(--oc),
+    0.125em 0.1555em 0 var(--oc),
+    0.1049em 0.1638em 0 var(--oc),
+    0.0833em 0.1667em 0 var(--oc),
+    0.0618em 0.1638em 0 var(--oc),
+    0.0417em 0.1555em 0 var(--oc),
+    0.0244em 0.1423em 0 var(--oc),
+    0.0112em 0.125em 0 var(--oc),
+    0.0028em 0.1049em 0 var(--oc),
+    0em 0.0833em 0 var(--oc),
+    0.0028em 0.0618em 0 var(--oc),
+    0.0112em 0.0417em 0 var(--oc),
+    0.0244em 0.0244em 0 var(--oc),
+    0.0417em 0.0112em 0 var(--oc),
+    0.0618em 0.0028em 0 var(--oc),
+    0.0833em 0em 0 var(--oc),
+    0.1049em 0.0028em 0 var(--oc),
+    0.125em 0.0112em 0 var(--oc),
+    0.1423em 0.0244em 0 var(--oc),
+    0.1555em 0.0417em 0 var(--oc),
+    0.1638em 0.0618em 0 var(--oc),
+    0.125em 0.0833em 0 var(--oc),
+    0.1194em 0.1042em 0 var(--oc),
+    0.1042em 0.1194em 0 var(--oc),
+    0.0833em 0.125em 0 var(--oc),
+    0.0625em 0.1194em 0 var(--oc),
+    0.0472em 0.1042em 0 var(--oc),
+    0.0417em 0.0833em 0 var(--oc),
+    0.0472em 0.0625em 0 var(--oc),
+    0.0625em 0.0472em 0 var(--oc),
+    0.0833em 0.0417em 0 var(--oc),
+    0.1042em 0.0472em 0 var(--oc),
+    0.1194em 0.0625em 0 var(--oc);
+  outline: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:hover,
+.button:focus-visible {
+  --oc: var(--outline-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars,
+  .milky-way,
+  .highlight,
+  .overlay,
+  .confirm,
+  .say.done .ctc {
+    animation: none;
+  }
+
+  .fade-in {
+    display: none;
+  }
+
+  .say {
+    transition: none;
+  }
+
+  .highlight {
+    opacity: 0.5;
+  }
+
+  .say.done .ctc {
+    opacity: 1;
+  }
+}
